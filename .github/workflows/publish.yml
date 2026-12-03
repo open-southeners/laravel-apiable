@@ -11,21 +11,22 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      branch: ${{ steps.check_step.outputs.branch }}
+      latest: ${{ steps.check_step.outputs.latest }}
 
     steps:
       - name: 🏗 Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 🏗 Get current branch
         id: check_step
         run: |
-          raw=$(git branch -r --contains ${{ github.ref }})
-          branch="$(echo ${raw//origin\//} | tr -d '\n')"
-          echo "{name}=branch" >> $GITHUB_OUTPUT
-          echo "Branches where this tag exists : $branch."
+          latest=false
+          if git merge-base --is-ancestor HEAD origin/main; then
+            latest=true
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
 
   build:
     runs-on: ubuntu-latest
@@ -34,7 +35,7 @@ jobs:
 
     steps:
       - name: 🏗 Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🏗 Get release info
         id: query-release-info
@@ -47,7 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           body: ${{ steps.query-release-info.outputs.release-notes }}
-          make_latest: contains(${{ needs.check.outputs.branch }}, 'main')
+          make_latest: ${{ needs.check-current-branch.outputs.latest }}
           # prerelease: true
           # files: '*.vsix'
 
